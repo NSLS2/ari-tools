@@ -10,7 +10,7 @@ from typing import Annotated
 from nslsii.ophyd_async.devices import AxisSuffix, MotorizedStage
 from ophyd_async.epics.motor import Motor
 
-# TODO: The DiagnosticsScreen and M3Diagnostic clases are a copy of those from
+# TODO: The DiagnosticScreen and M3Diagnostic classes are copies of those from
 # sxn_tools.devices.motors. Pick one of ari-tools or sxn-tools to hold these
 # devices and import them in the other.
 
