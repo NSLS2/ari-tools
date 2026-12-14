@@ -6,6 +6,7 @@ from ari_tools.devices.motors import (
     HorizontalExitSlit,
     M3Mirror,
     SineBarMirror,
+    ThreePointMirror,
     VerticalExitSlit,
 )
 
@@ -33,6 +34,12 @@ def _record(source: str) -> str:
         ),
         (VerticalExitSlit, "XF:29ID2-OP{Slt:V", ["VGap", "VRz"], ["VGape", "VRze"]),
         (M3Mirror, "XF:29ID2-OP{Mir:3", ["X", "Ryf"], ["Xe", "Rye", "Rze"]),
+        (
+            ThreePointMirror,
+            "XF:29ID2-OP:1{Mir:4",
+            ["Y1", "Y2", "Y3", "Y", "Rx", "Rz", "Rxf"],
+            [],
+        ),
     ],
 )
 async def test_motor_and_encoder_records(device_cls, prefix, motor_axes, encoder_axes):

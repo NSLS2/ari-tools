@@ -41,6 +41,7 @@ from ari_tools.devices.motors import (
     HorizontalExitSlit,
     M3Mirror,
     SineBarMirror,
+    ThreePointMirror,
     VerticalExitSlit,
 )
 
@@ -229,6 +230,11 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     exit_slit_h = HorizontalExitSlit("XF:29ID2-OP{Slt:H")
     exit_slit_v = VerticalExitSlit("XF:29ID2-OP{Slt:V")
     m3 = M3Mirror("XF:29ID2-OP{Mir:3")
+
+    # M4 of each branch on the Power PMAC IOCs; fine pitch on the piezo IOCs. Branch 2's
+    # fine pitch record is named Ryf rather than Rxf.
+    m4_1 = ThreePointMirror("XF:29ID2-OP:1{Mir:4")
+    m4_2 = ThreePointMirror("XF:29ID2-OP:2{Mir:4", axis_suffixes={"rx_fine": "Ryf"})
 
 # Subscribe the best effort callback
 bec = BestEffortCallback()
