@@ -3,7 +3,7 @@ channels = ["conda-forge"]
 name = "ari-tools"
 platforms = ["linux-64"]
 version = "0.1.0"
-requires-pixi = ">=0.86.0"
+requires-pixi = ">=0.82.1"
 
 # Skip packages published in the last 7 days to limit exposure to compromised releases
 [workspace.exclude-newer]
@@ -121,12 +121,27 @@ default = { solve-group = "default" }
 dev = { features = ["default", "terminal", "dev"], solve-group = "default" }
 
 # Profile environment
-terminal = {features = ["default", "terminal"], solve-group = "terminal"}
+terminal = { features = ["default", "terminal"], solve-group = "terminal" }
 
 # Python version specific environments for CI
-py311 = { features = ["default", "terminal", "dev", "py311"], solve-group = "py311" }
-py312 = { features = ["default", "terminal", "dev", "py312"], solve-group = "py312" }
-py313 = { features = ["default", "terminal", "dev", "py313"], solve-group = "py313" }
+py311 = { features = [
+  "default",
+  "terminal",
+  "dev",
+  "py311",
+], solve-group = "py311" }
+py312 = { features = [
+  "default",
+  "terminal",
+  "dev",
+  "py312",
+], solve-group = "py312" }
+py313 = { features = [
+  "default",
+  "terminal",
+  "dev",
+  "py313",
+], solve-group = "py313" }
 
 # Queueserver environment
 qs = { features = ["default", "qs"], solve-group = "qs" }
