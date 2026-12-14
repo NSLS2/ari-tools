@@ -43,7 +43,9 @@ ophyd-async = ">=0.21.4,<0.22"
 pip = ">=26.2.2,<27"
 python = ">=3.11,<3.14"
 redis-json-dict = ">=0.2.2,<0.3"
-tiled-client = ">=0.2.22,<0.3"
+# tiled-base 0.2.24 on conda-forge imports meteorjson without depending on it, so
+# `tiled.client` fails to import. Drop the exclusion once a fixed build is out.
+tiled-client = ">=0.2.22,<0.3,!=0.2.24"
 
 [pypi-dependencies]
 ari-tools = { path = ".", editable = true }
