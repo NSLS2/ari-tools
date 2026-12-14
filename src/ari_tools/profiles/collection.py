@@ -174,6 +174,8 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     # (see NSLS2/ioc_host_vars xf/ari/xf29id2-inst-ioc1/plc1.yml)
     fe_shutter = PPSShutter("XF:29IDA-PPS{Sh:FE}")
     l2_s2_shutter = PPSShutter("XF:29ID2-PPS{L2-S2}")
+    l2_s6_shutter = PPSShutter("XF:29ID2-PPS:1{L2-S6}")
+    l2_s4_shutter = PPSShutter("XF:29ID2-PPS:2{L2-S4}")
 
     # Four-blade slits on MDrive steppers (see NSLS2/ioc_host_vars
     # xf/ari/xf29id2-inst-ioc1/mdrive-*.yml)
