@@ -173,6 +173,8 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     # PPS shutters for the ARI (29-ID-2) branch, served by the shared 29-ID EPS IOC
     fe_shutter = PPSShutter("XF:29IDA-PPS{Sh:FE}")
     l2_s2_shutter = PPSShutter("XF:29ID2-PPS{L2-S2}")
+    l2_s6_shutter = PPSShutter("XF:29ID2-PPS:1{L2-S6}")
+    l2_s4_shutter = PPSShutter("XF:29ID2-PPS:2{L2-S4}")
 
     # Four-blade slits on MDrive steppers
     m1_slits = Slits("XF:29ID2-OP{Slt:M1-Ax:")
