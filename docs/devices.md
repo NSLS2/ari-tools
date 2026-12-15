@@ -41,6 +41,9 @@ RE(bps.mv(m1_diag.yag, 10))
 |---|---|---|---|
 | `FivePointMirror` | M1 | steppers `x1`, `x2`, `y1`, `y2`, `y3`; virtual `x`, `y`, `rx`, `ry`, `rz`; piezo `ry_fine` | none |
 | `SineBarMirror` | M2, grating | `rx_sinebar`, `x`; piezo `rx_fine` | `rx_enc`, `x_enc` |
+| `HorizontalExitSlit` | Horizontal exit slit | `x`, `gap`, `rz` | `x_enc`, `gap_enc`, `rz_enc` |
+| `VerticalExitSlit` | Vertical exit slit | `gap`, `rz` | `gap_enc`, `rz_enc` |
+| `M3Mirror` | M3 | `x`; piezo `ry_fine` | `x_enc`, `ry_enc`, `rz_enc` |
 
 The virtual axes of a `FivePointMirror` drive its five steppers, so move either the
 steppers or the virtual axes in one `set`, not both.
@@ -55,7 +58,7 @@ from ophyd_async.core import init_devices
 from ari_tools.devices.motors import SineBarMirror
 
 with init_devices():
-    grating = SineBarMirror("XF:29ID2-OP:1{Mir:Grt")
+    grating = SineBarMirror("XF:29ID2-OP{Mir:Grt")
 
 RE(bps.mv(grating.rx_fine, 0.001))
 ```
