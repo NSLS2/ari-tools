@@ -3,6 +3,13 @@
 `ari_tools.devices.motors` provides ophyd-async devices built on
 `nslsii.ophyd_async.devices.MotorizedStage`. Every axis is a motor record with PV
 `<system>{<component>-Ax:<axis>}Mtr`, for example `XF:29ID2-OP{Diag:M1-Ax:YaG}Mtr`.
+Virtual (pseudo) axes are motor records computed by the controller. Encoder axes
+(`*e`) are read-only motor records. They are declared like motors, as
+`nslsii.ophyd_async.devices.Encoder` annotations, but are not stage axes: they are in
+the stage's `encoders`, not its `axes`, so moving a stage never writes to them. An
+`Encoder` reads like a motor without a setpoint: its readback (`.RBV`) is the reading,
+and its units (`.EGU`), resolutions (`.MRES`, `.ERES`) and offset (`.OFF`) are
+configuration.
 
 Pass `mock=True` to `init_devices` to work without EPICS.
 
@@ -26,4 +33,29 @@ with init_devices():
     m1_diag = DiagnosticScreen("XF:29ID2-OP{Diag:M1")
 
 RE(bps.mv(m1_diag.yag, 10))
+```
+
+## Optics
+
+| Class | Used for | Motor axes | Encoders |
+|---|---|---|---|
+| `FivePointMirror` | M1 | steppers `x1`, `x2`, `y1`, `y2`, `y3`; virtual `x`, `y`, `rx`, `ry`, `rz`; piezo `ry_fine` | none |
+| `SineBarMirror` | M2, grating | `rx_sinebar`, `x`; piezo `rx_fine` | `rx_enc`, `x_enc` |
+
+The virtual axes of a `FivePointMirror` drive its five steppers, so move either the
+steppers or the virtual axes in one `set`, not both.
+
+The axes are served by the Power PMAC IOCs, except the piezo fine-pitch axes (`Ryf`,
+`Rxf`), which are served by the piezo IOCs.
+
+```python
+import bluesky.plan_stubs as bps
+from ophyd_async.core import init_devices
+
+from ari_tools.devices.motors import SineBarMirror
+
+with init_devices():
+    grating = SineBarMirror("XF:29ID2-OP:1{Mir:Grt")
+
+RE(bps.mv(grating.rx_fine, 0.001))
 ```

@@ -35,7 +35,7 @@ from redis_json_dict.redis_json_dict import RedisJSONDict
 from tiled.client import from_uri, simple
 
 import ari_tools
-from ari_tools.devices.motors import DiagnosticScreen
+from ari_tools.devices.motors import DiagnosticScreen, FivePointMirror, SineBarMirror
 
 # Have ophyd-async keep detector state constant when not explicitly overridden
 os.environ["OPHYD_ASYNC_PRESERVE_DETECTOR_STATE"] = "YES"
@@ -212,6 +212,11 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
         ADWriterFactory.hdf(path_provider),
         driver_cls=VimbaDriverIO,
     )
+
+    # Mirrors and grating on the Power PMAC IOCs; fine pitch axes on the piezo IOCs
+    m1 = FivePointMirror("XF:29ID2-OP:1{Mir:1")
+    m2 = SineBarMirror("XF:29ID2-OP:1{Mir:2")
+    grating = SineBarMirror("XF:29ID2-OP:1{Mir:Grt")
 
 # Subscribe the best effort callback
 bec = BestEffortCallback()

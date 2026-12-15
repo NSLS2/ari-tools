@@ -29,7 +29,9 @@ dynamic = ["version"]
 dependencies = [
   "bluesky",
   "bluesky-tiled-plugins",
-  "nslsii",
+  # Temporary pin to nslsii main, which has NSLS2/nslsii#341 (Encoder). Replace with a
+  # released version before merging.
+  "nslsii @ git+https://github.com/NSLS2/nslsii.git@65af2066af8bab32c15391caa701943ad7e6980f",
   "ophyd-async",
   # ophyd-async[ca, pva, sim]
   "aioca>=2.0a4",
