@@ -44,7 +44,7 @@ os.environ["OPHYD_ASYNC_PRESERVE_DETECTOR_STATE"] = "YES"
 TLA = os.environ.get("ENDSTATION_ACRONYM") or os.environ.get("BEAMLINE_ACRONYM")
 if not TLA:
     raise RuntimeError(
-        "TLA could not be determined from ENDSTATION_ACRONYM or",
+        "TLA could not be determined from ENDSTATION_ACRONYM or"
         " BEAMLINE_ACRONYM environment variables.",
     )
 else:
@@ -59,7 +59,7 @@ _parser.add_argument(
 )
 
 # Determine if we are running in CI/mock mode
-MOCK = vars(_parser.parse_args())["mock"]
+MOCK = _parser.parse_known_args()[0].mock
 
 # Where TiledWriter backs up documents it could not write to Tiled.
 if MOCK:
@@ -97,7 +97,7 @@ RE.md["versions"]["ari_tools"] = ari_tools.__version__
 
 # Beamline and facility metadata
 RE.md["facility"] = "NSLS-II"
-RE.md["beamline_id"] = ""  # Set the beamline ID (i.e. 27-ID-1)
+RE.md["beamline_id"] = "29-ID-2"
 RE.md["group"] = TLA
 
 # Get the IPython shell and set up the custom prompt to show the current proposal ID.
@@ -171,12 +171,10 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     storage_ring = NSLS2StorageRing()
 
     # PPS shutters for the ARI (29-ID-2) branch, served by the shared 29-ID EPS IOC
-    # (see NSLS2/ioc_host_vars xf/ari/xf29id2-inst-ioc1/plc1.yml)
     fe_shutter = PPSShutter("XF:29IDA-PPS{Sh:FE}")
     l2_s2_shutter = PPSShutter("XF:29ID2-PPS{L2-S2}")
 
-    # Four-blade slits on MDrive steppers (see NSLS2/ioc_host_vars
-    # xf/ari/xf29id2-inst-ioc1/mdrive-*.yml)
+    # Four-blade slits on MDrive steppers
     m1_slits = Slits("XF:29ID2-OP{Slt:M1-Ax:")
     m2_slits = Slits("XF:29ID2-OP{Slt:M2-Ax:")
     m3_slits = Slits("XF:29ID2-OP:1{Slt:M3-Ax:")
@@ -196,7 +194,7 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     abs_diag_2_e = Motor("XF:29ID2-OP:2{Diag:Abs-Ax:E}Mtr")
     pa_rz = Motor("XF:29ID2-OP:2{PA:1-Ax:Rz}Mtr")
 
-    # ADVimba cameras (see NSLS2/ioc_host_vars xf/ari/xf29id2-cam-ioc1)
+    # ADVimba cameras
     cam_a_4 = ContAcqDetector[VimbaDriverIO](
         "XF:29ID2-BI{RG:A-Cam:4}",
         ADWriterFactory.hdf(path_provider),
