@@ -43,7 +43,9 @@ ophyd-async = ">=0.21.4,<0.22"
 pip = ">=26.2.2,<27"
 python = ">=3.11,<3.14"
 redis-json-dict = ">=0.2.2,<0.3"
-tiled-client = ">=0.2.22,<0.3"
+# tiled-base 0.2.24 on conda-forge imports meteorjson without depending on it, so
+# `tiled.client` fails to import. Drop the exclusion once a fixed build is out.
+tiled-client = ">=0.2.22,<0.3,!=0.2.24"
 
 [pypi-dependencies]
 ari-tools = { path = ".", editable = true }
@@ -115,10 +117,27 @@ tests = { cmd = "pytest --cov=src/ari_tools --cov-report=term", default-environm
 lint = { cmd = "pre-commit run --all-files", default-environment = "dev", description = "Run all pre-commit checks on every file" }
 update-template = { cmd = "copier update --trust .", default-environment = "dev", description = "Update the project from the latest copier template" }
 
+[feature.docs.dependencies]
+myst-parser = ">=5.2.0,<6"
+pydata-sphinx-theme = ">=0.24.0,<0.25"
+sphinx = ">=9.1.1,<10"
+sphinx-autobuild = ">=2025.8.25,<2026"
+sphinx-autodoc2 = ">=0.5.0,<0.6"
+sphinx-copybutton = ">=0.5.2,<0.6"
+sphinx-design = ">=0.8.0,<0.9"
+sphinxcontrib-mermaid = ">=2.1.1,<3"
+
+[feature.docs.tasks]
+docs = { cmd = "sphinx-build -W --keep-going -b html docs docs/_build/html", default-environment = "docs", description = "Build the HTML documentation" }
+docs-live = { cmd = "sphinx-autobuild docs docs/_build/html", default-environment = "docs", description = "Serve the documentation with live reload" }
+
 [environments]
 # Base environments
 default = { solve-group = "default" }
 dev = { features = ["default", "terminal", "dev"], solve-group = "default" }
+
+# Documentation environment
+docs = { features = ["default", "docs"], solve-group = "docs" }
 
 # Profile environment
 terminal = { features = ["default", "terminal"], solve-group = "terminal" }
