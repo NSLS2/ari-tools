@@ -35,7 +35,14 @@ from redis_json_dict.redis_json_dict import RedisJSONDict
 from tiled.client import from_uri, simple
 
 import ari_tools
-from ari_tools.devices.motors import DiagnosticScreen, FivePointMirror, SineBarMirror
+from ari_tools.devices.motors import (
+    DiagnosticScreen,
+    FivePointMirror,
+    HorizontalExitSlit,
+    M3Mirror,
+    SineBarMirror,
+    VerticalExitSlit,
+)
 
 # Have ophyd-async keep detector state constant when not explicitly overridden
 os.environ["OPHYD_ASYNC_PRESERVE_DETECTOR_STATE"] = "YES"
@@ -217,6 +224,11 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     m1 = FivePointMirror("XF:29ID2-OP{Mir:1")
     m2 = SineBarMirror("XF:29ID2-OP{Mir:2")
     grating = SineBarMirror("XF:29ID2-OP{Mir:Grt")
+
+    # Exit slits and M3 on the Power PMAC IOCs; M3 fine pitch on a piezo IOC
+    exit_slit_h = HorizontalExitSlit("XF:29ID2-OP{Slt:H")
+    exit_slit_v = VerticalExitSlit("XF:29ID2-OP{Slt:V")
+    m3 = M3Mirror("XF:29ID2-OP{Mir:3")
 
 # Subscribe the best effort callback
 bec = BestEffortCallback()

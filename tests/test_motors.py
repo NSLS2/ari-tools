@@ -1,7 +1,13 @@
 import pytest
 from ophyd_async.core import init_devices
 
-from ari_tools.devices.motors import FivePointMirror, SineBarMirror
+from ari_tools.devices.motors import (
+    FivePointMirror,
+    HorizontalExitSlit,
+    M3Mirror,
+    SineBarMirror,
+    VerticalExitSlit,
+)
 
 
 def _record(source: str) -> str:
@@ -19,6 +25,14 @@ def _record(source: str) -> str:
             [],
         ),
         (SineBarMirror, "XF:29ID2-OP{Mir:2", ["Rxsb", "Rxf", "X"], ["Rxe", "Xe"]),
+        (
+            HorizontalExitSlit,
+            "XF:29ID2-OP{Slt:H",
+            ["HX", "HGap", "HRz"],
+            ["HXe", "HGape", "HRze"],
+        ),
+        (VerticalExitSlit, "XF:29ID2-OP{Slt:V", ["VGap", "VRz"], ["VGape", "VRze"]),
+        (M3Mirror, "XF:29ID2-OP{Mir:3", ["X", "Ryf"], ["Xe", "Rye", "Rze"]),
     ],
 )
 async def test_motor_and_encoder_records(device_cls, prefix, motor_axes, encoder_axes):

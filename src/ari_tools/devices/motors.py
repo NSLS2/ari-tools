@@ -69,3 +69,33 @@ class SineBarMirror(MotorizedStage):
     x: Motor
     rx_enc: Annotated[Encoder, AxisSuffix("Rxe")]
     x_enc: Annotated[Encoder, AxisSuffix("Xe")]
+
+
+class HorizontalExitSlit(MotorizedStage):
+    """Horizontal exit slit: position, gap and roll, each with a read-only encoder."""
+
+    x: Annotated[Motor, AxisSuffix("HX")]
+    gap: Annotated[Motor, AxisSuffix("HGap")]
+    rz: Annotated[Motor, AxisSuffix("HRz")]
+    x_enc: Annotated[Encoder, AxisSuffix("HXe")]
+    gap_enc: Annotated[Encoder, AxisSuffix("HGape")]
+    rz_enc: Annotated[Encoder, AxisSuffix("HRze")]
+
+
+class VerticalExitSlit(MotorizedStage):
+    """Vertical exit slit: gap and roll, each with a read-only encoder."""
+
+    gap: Annotated[Motor, AxisSuffix("VGap")]
+    rz: Annotated[Motor, AxisSuffix("VRz")]
+    gap_enc: Annotated[Encoder, AxisSuffix("VGape")]
+    rz_enc: Annotated[Encoder, AxisSuffix("VRze")]
+
+
+class M3Mirror(MotorizedStage):
+    """M3: X stepper and piezo fine pitch, with read-only X, pitch and roll encoders."""
+
+    x: Motor
+    ry_fine: Annotated[Motor, AxisSuffix("Ryf")]
+    x_enc: Annotated[Encoder, AxisSuffix("Xe")]
+    ry_enc: Annotated[Encoder, AxisSuffix("Rye")]
+    rz_enc: Annotated[Encoder, AxisSuffix("Rze")]
