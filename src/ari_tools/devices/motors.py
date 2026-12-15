@@ -99,3 +99,20 @@ class M3Mirror(MotorizedStage):
     x_enc: Annotated[Encoder, AxisSuffix("Xe")]
     ry_enc: Annotated[Encoder, AxisSuffix("Rye")]
     rz_enc: Annotated[Encoder, AxisSuffix("Rze")]
+
+
+class ThreePointMirror(MotorizedStage):
+    """Mirror on three vertical steppers (``y1``, ``y2``, ``y3``).
+
+    The virtual axes ``y``, ``rx`` (pitch) and ``rz`` (roll) drive the same steppers, so
+    move either the steppers or the virtual axes in one `set`, not both. ``rx_fine`` is
+    the piezo fine pitch.
+    """
+
+    y1: Motor
+    y2: Motor
+    y3: Motor
+    y: Motor
+    rx: Annotated[Motor, AxisSuffix("Rx")]
+    rz: Annotated[Motor, AxisSuffix("Rz")]
+    rx_fine: Annotated[Motor, AxisSuffix("Rxf")]

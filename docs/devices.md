@@ -44,9 +44,12 @@ RE(bps.mv(m1_diag.yag, 10))
 | `HorizontalExitSlit` | Horizontal exit slit | `x`, `gap`, `rz` | `x_enc`, `gap_enc`, `rz_enc` |
 | `VerticalExitSlit` | Vertical exit slit | `gap`, `rz` | `gap_enc`, `rz_enc` |
 | `M3Mirror` | M3 | `x`; piezo `ry_fine` | `x_enc`, `ry_enc`, `rz_enc` |
+| `ThreePointMirror` | M4 (both branches) | steppers `y1`, `y2`, `y3`; virtual `y`, `rx`, `rz`; piezo `rx_fine` | none |
 
-The virtual axes of a `FivePointMirror` drive its five steppers, so move either the
-steppers or the virtual axes in one `set`, not both.
+The virtual axes of a `FivePointMirror` or `ThreePointMirror` drive its steppers, so
+move either the steppers or the virtual axes in one `set`, not both. The fine pitch
+record of the branch 2 M4 is named `Ryf`, so the profile overrides its suffix with
+`axis_suffixes={"rx_fine": "Ryf"}`.
 
 The axes are served by the Power PMAC IOCs, except the piezo fine-pitch axes (`Ryf`,
 `Rxf`), which are served by the piezo IOCs.
