@@ -55,7 +55,7 @@ from ophyd_async.core import init_devices
 from ari_tools.devices.motors import SineBarMirror
 
 with init_devices():
-    grating = SineBarMirror("XF:29ID2-OP:1{Mir:Grt")
+    grating = SineBarMirror("XF:29ID2-OP{Mir:Grt")
 
 RE(bps.mv(grating.rx_fine, 0.001))
 ```

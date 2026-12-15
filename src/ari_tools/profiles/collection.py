@@ -214,9 +214,9 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     )
 
     # Mirrors and grating on the Power PMAC IOCs; fine pitch axes on the piezo IOCs
-    m1 = FivePointMirror("XF:29ID2-OP:1{Mir:1")
-    m2 = SineBarMirror("XF:29ID2-OP:1{Mir:2")
-    grating = SineBarMirror("XF:29ID2-OP:1{Mir:Grt")
+    m1 = FivePointMirror("XF:29ID2-OP{Mir:1")
+    m2 = SineBarMirror("XF:29ID2-OP{Mir:2")
+    grating = SineBarMirror("XF:29ID2-OP{Mir:Grt")
 
 # Subscribe the best effort callback
 bec = BestEffortCallback()

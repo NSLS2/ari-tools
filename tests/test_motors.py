@@ -14,11 +14,11 @@ def _record(source: str) -> str:
     [
         (
             FivePointMirror,
-            "XF:29ID2-OP:1{Mir:1",
+            "XF:29ID2-OP{Mir:1",
             ["X1", "X2", "Y1", "Y2", "Y3", "X", "Y", "Rx", "Ry", "Rz", "Ryf"],
             [],
         ),
-        (SineBarMirror, "XF:29ID2-OP:1{Mir:2", ["Rxsb", "Rxf", "X"], ["Rxe", "Xe"]),
+        (SineBarMirror, "XF:29ID2-OP{Mir:2", ["Rxsb", "Rxf", "X"], ["Rxe", "Xe"]),
     ],
 )
 async def test_motor_and_encoder_records(device_cls, prefix, motor_axes, encoder_axes):
