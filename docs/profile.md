@@ -56,6 +56,7 @@ Use the Python names directly at the collection prompt.
 | Branch 2 | `gv_mir_3_2`, `gv_ps_1_2`, `gv_gc_1_2`, `gv_diag_abs_2`, `gv_mir_4_2`, `gv_ps_2_2` |
 
 PPS shutters and `fast_shutter` are excluded from the queue. D-3 and D-4 electrometers are omitted because both IOC configurations claim `XF:29ID2-BI{RG:D-EM:3}`.
+
 ## Acceptance checks
 
 On the ARI workstation, set `BEAMLINE_ACRONYM=ARI` (or `ENDSTATION_ACRONYM=ARI`)
