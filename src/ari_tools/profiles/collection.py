@@ -17,8 +17,14 @@ from bluesky.utils import ProgressBarManager, ts_msg_hook
 from bluesky_tiled_plugins import TiledWriter
 from IPython.core.getipython import get_ipython
 from IPython.terminal.interactiveshell import TerminalInteractiveShell
-from nslsii import configure_bluesky_json_logging
-from nslsii.ophyd_async.devices import NSLS2StorageRing, PPSShutter, Slits
+from nslsii import configure_bluesky_json_logging, configure_bluesky_tracing
+from nslsii.ophyd_async.devices import (
+    BeckhoffGPIO,
+    ContAcqQuadEM,
+    NSLS2StorageRing,
+    PPSShutter,
+    Slits,
+)
 from nslsii.ophyd_async.providers import NSLS2PathProvider
 from nslsii.suspenders import BeamCurrentSuspender
 from nslsii.utils import (
@@ -27,7 +33,7 @@ from nslsii.utils import (
     print_proposal_info,
     print_version_info,
 )
-from ophyd_async.core import init_devices, print_connection_status
+from ophyd_async.core import init_devices
 from ophyd_async.epics.adcore import ADWriterFactory, ContAcqDetector
 from ophyd_async.epics.advimba import VimbaDriverIO
 from ophyd_async.epics.motor import Motor
@@ -43,6 +49,21 @@ from ari_tools.devices.motors import (
     SineBarMirror,
     ThreePointMirror,
     VerticalExitSlit,
+)
+from ari_tools.devices.vacuum import GateValveStatus
+from ari_tools.utils import ConnectionRecorder
+
+# isort: split
+# Queue Server discovers plans bound by name, not functions inside bp and bps.
+from bluesky.plan_stubs import mv, mvr
+from bluesky.plans import count, list_scan, rel_scan, scan
+
+from ari_tools.plans import grid_scan
+from ari_tools.plans.commissioning import (
+    align,
+    knife_edge_scan,
+    mirror_pitch_scan,
+    snapshot,
 )
 
 # Have ophyd-async keep detector state constant when not explicitly overridden
@@ -65,12 +86,21 @@ _parser.add_argument(
     action="store_true",
     help="Run the profile in mock mode with simulated devices and metadata.",
 )
+_parser.add_argument(
+    "--local-tiled",
+    action="store_true",
+    help="Use a temporary local Tiled catalog while keeping devices and metadata live.",
+)
 
-# Determine if we are running in CI/mock mode
-MOCK = _parser.parse_known_args()[0].mock
+_args, _ = _parser.parse_known_args()
+_bs_mock = os.environ.get("BS_MOCK", "0")
+if _bs_mock not in ("0", "1"):
+    raise RuntimeError(f"BS_MOCK must be 0 or 1, not {_bs_mock!r}.")
+MOCK = _args.mock or _bs_mock == "1"
+LOCAL_TILED = MOCK or _args.local_tiled
 
 # Where TiledWriter backs up documents it could not write to Tiled.
-if MOCK:
+if LOCAL_TILED:
     TILED_BACKUP_ROOT = "/tmp/bluesky-docs"
 else:
     TILED_BACKUP_ROOT = f"/nsls2/data/{TLA.lower()}/shared/config/bluesky/tiled_backup"
@@ -106,7 +136,7 @@ RE.md["versions"]["ari_tools"] = ari_tools.__version__
 # Beamline and facility metadata
 RE.md["facility"] = "NSLS-II"
 RE.md["beamline_id"] = "29-ID-2"
-RE.md["group"] = TLA
+RE.md["group"] = "ARI"
 
 # Get the IPython shell and set up the custom prompt to show the current proposal ID.
 ipython = get_ipython()
@@ -141,8 +171,13 @@ configure_bluesky_json_logging(
     extra_loggers=["ari_tools"],
 )
 
+# In mock mode there is normally no tracing collector; explicit OTEL settings win.
+if MOCK:
+    os.environ.setdefault("OTEL_SDK_DISABLED", "true")
+configure_bluesky_tracing()
+
 # Set up the Tiled clients for data acquisition and reading based on the environment.
-if not MOCK:
+if not LOCAL_TILED:
     # Typically $TLA/raw. Replace with beamline-specific catalog.
     daq_tiled_catalog = f"{TLA.lower()}/raw"
 
@@ -159,7 +194,10 @@ if not MOCK:
             daq_tiled_catalog
         ]
 else:
-    tiled_writing_client = tiled_reading_client = c = simple()
+    # Live cameras still write assets under the proposals directory.
+    tiled_writing_client = tiled_reading_client = c = simple(
+        readable_storage=None if MOCK else f"/nsls2/data/{TLA.lower()}/proposals"
+    )
 
 
 # Subscribe the tiled writer to the RunEngine, buffered so slow writes don't block it
@@ -173,8 +211,9 @@ path_provider = NSLS2PathProvider(
 
 print("\nInitializing devices...\n")
 
-# Initialize all async devices within this context manager
-with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_status):
+# Record connection outcomes so an unavailable IOC does not block other devices.
+connections = ConnectionRecorder()
+with init_devices(mock=MOCK, timeout=10.0, on_connect_hook=connections):
     # Storage ring device that provides ops mode and beam current information
     storage_ring = NSLS2StorageRing()
 
@@ -231,10 +270,63 @@ with init_devices(mock=MOCK, timeout=2.0, on_connect_hook=print_connection_statu
     exit_slit_v = VerticalExitSlit("XF:29ID2-OP{Slt:V")
     m3 = M3Mirror("XF:29ID2-OP{Mir:3")
 
-    # M4 of each branch on the Power PMAC IOCs; fine pitch on the piezo IOCs. Branch 2's
-    # fine pitch record is named Ryf rather than Rxf.
+    # M4 of each branch on the Power PMAC IOCs; both piezo fine pitches use Rxf.
     m4_1 = ThreePointMirror("XF:29ID2-OP:1{Mir:4")
-    m4_2 = ThreePointMirror("XF:29ID2-OP:2{Mir:4", axis_suffixes={"rx_fine": "Ryf"})
+    m4_2 = ThreePointMirror("XF:29ID2-OP:2{Mir:4")
+
+    # nsls2em-ioc publishes each CB1-gated all-channels block on NDArray address 14.
+    # D-3 and D-4 configure the same RG:D-EM:3 prefix in ioc_host_vars; neither
+    # physical instrument can be selected unambiguously until the IOCs are corrected.
+    em_a_4 = ContAcqQuadEM("XF:29ID2-BI{RG:A-EM:4}", all_channels_address=14)
+    em_a_5 = ContAcqQuadEM("XF:29ID2-BI{RG:A-EM:5}", all_channels_address=14)
+    em_a_6 = ContAcqQuadEM("XF:29ID2-BI{RG:A-EM:6}", all_channels_address=14)
+    em_b_5 = ContAcqQuadEM("XF:29ID2-BI{RG:B-EM:5}", all_channels_address=14)
+    em_b_6 = ContAcqQuadEM("XF:29ID2-BI{RG:B-EM:6}", all_channels_address=14)
+    em_b_7 = ContAcqQuadEM("XF:29ID2-BI{RG:B-EM:7}", all_channels_address=14)
+    em_b_8 = ContAcqQuadEM("XF:29ID2-BI{RG:B-EM:8}", all_channels_address=14)
+    em_d_1 = ContAcqQuadEM("XF:29ID2-BI{RG:D-EM:1}", all_channels_address=14)
+    em_d_2 = ContAcqQuadEM("XF:29ID2-BI{RG:D-EM:2}", all_channels_address=14)
+
+    # Terminal positions and models from the ARI gpio-a-2 and gpio-b-2 elio IOCs.
+    gpio_a_2 = BeckhoffGPIO(
+        "XF:29ID2-ES",
+        "GPIO:1",
+        {
+            1: "EL3202",
+            2: "EL3214",
+            3: "EL3154",
+            **dict.fromkeys(range(4, 10), "EL3318"),
+            10: "EL1808",
+            11: "EL2808",
+        },
+    )
+    gpio_b_2 = BeckhoffGPIO(
+        "XF:29ID2-ES",
+        "GPIO:2",
+        {**dict.fromkeys(range(1, 4), "EL3318"), 4: "EL1808", 5: "EL1808", 6: "EL2808"},
+    )
+
+    # ARI's fast shutter and filter wheel are upstream of the branch split.
+    fast_shutter = Motor("XF:29ID2-OP{Sh:Fast-Ax:E}Mtr")
+    filter_wheel = Motor("XF:29ID2-OP{Fltr:1-Ax:Rz}Mtr")
+
+    # Read-only valve positions from the shared 29-ID EPS IOC, plc-va substitutions.
+    gv_a_diag_1 = GateValveStatus("XF:29IDA-VA{Diag:1-GV:1}")
+    gv_a_mir_1 = GateValveStatus("XF:29IDA-VA{Mir:1-GV:1}")
+    gv_diag_m1 = GateValveStatus("XF:29ID2-VA{Diag:M1-GV:1}")
+    gv_mir_2 = GateValveStatus("XF:29ID2-VA{Mir:2-GV:1}")
+    gv_ps_1 = GateValveStatus("XF:29ID2-VA{PS:1-GV:1}")
+    gv_slt_v = GateValveStatus("XF:29ID2-VA{Slt:V-GV:1}")
+    gv_mir_3_1 = GateValveStatus("XF:29ID2-VA:1{Mir:3-GV:1}")
+    gv_ps_2_1 = GateValveStatus("XF:29ID2-VA:1{PS:2-GV:1}")
+    gv_mir_4_1 = GateValveStatus("XF:29ID2-VA:1{Mir:4-GV:1}")
+    gv_diag_m4_1 = GateValveStatus("XF:29ID2-VA:1{Diag:M4-GV:1}")
+    gv_mir_3_2 = GateValveStatus("XF:29ID2-VA:2{Mir:3-GV:1}")
+    gv_ps_1_2 = GateValveStatus("XF:29ID2-VA:2{PS:1-GV:1}")
+    gv_gc_1_2 = GateValveStatus("XF:29ID2-VA:2{GC:1-GV:1}")
+    gv_diag_abs_2 = GateValveStatus("XF:29ID2-VA:2{Diag:Abs-GV:1}")
+    gv_mir_4_2 = GateValveStatus("XF:29ID2-VA:2{Mir:4-GV:1}")
+    gv_ps_2_2 = GateValveStatus("XF:29ID2-VA:2{PS:2-GV:1}")
 
 # Subscribe the best effort callback
 bec = BestEffortCallback()
@@ -244,20 +336,76 @@ RE.subscribe(bec)
 # since it is kind of noisy
 bec.disable_baseline()
 
-# Confiugre the default terminal progress bar manager
+# Configure the default terminal progress bar manager
 RE.waiting_hook = ProgressBarManager()  # type: ignore
 
 # Optionally enable ts_msg_hook for debugging
 # RE.msg_hook = ts_msg_hook
 
-# Add a suspender that will pause the RunEngine if the beam current drops below 100 mA
-RE.install_suspender(BeamCurrentSuspender(storage_ring, 100.0))
+# The beam current suspender needs a connected storage ring to subscribe.
+if "storage_ring" in connections.connected:
+    RE.install_suspender(BeamCurrentSuspender(storage_ring, 100.0))
+else:
+    print("Beam current suspender not installed (storage_ring not connected)")
 
-# Optionally configure baseline supplemental data to include in the metadata
-# of every run. Add baseline=[<device1>, <device2>, ...] to SupplementalData as needed.
+# Capture connected beamline state at the start and end of every run, without
+# triggering acquiring detectors or including the fast shutter in the baseline.
+baseline_devices = {
+    "storage_ring": storage_ring,
+    "fe_shutter": fe_shutter,
+    "l2_s2_shutter": l2_s2_shutter,
+    "l2_s6_shutter": l2_s6_shutter,
+    "l2_s4_shutter": l2_s4_shutter,
+    "m1_slits": m1_slits,
+    "m2_slits": m2_slits,
+    "m3_slits": m3_slits,
+    "m4_slits_1": m4_slits_1,
+    "m4_slits_2": m4_slits_2,
+    "diag_1": diag_1,
+    "m1_diag": m1_diag,
+    "m2_diag": m2_diag,
+    "m3_diag": m3_diag,
+    "m4_diag_1_yag": m4_diag_1_yag,
+    "m4_diag_2_yag": m4_diag_2_yag,
+    "exit_slit_diag_2_yag": exit_slit_diag_2_yag,
+    "abs_diag_2_e": abs_diag_2_e,
+    "pa_rz": pa_rz,
+    "m1": m1,
+    "m2": m2,
+    "grating": grating,
+    "exit_slit_h": exit_slit_h,
+    "exit_slit_v": exit_slit_v,
+    "m3": m3,
+    "m4_1": m4_1,
+    "m4_2": m4_2,
+    "gpio_a_2": gpio_a_2,
+    "gpio_b_2": gpio_b_2,
+    "filter_wheel": filter_wheel,
+    "gv_a_diag_1": gv_a_diag_1,
+    "gv_a_mir_1": gv_a_mir_1,
+    "gv_diag_m1": gv_diag_m1,
+    "gv_mir_2": gv_mir_2,
+    "gv_ps_1": gv_ps_1,
+    "gv_slt_v": gv_slt_v,
+    "gv_mir_3_1": gv_mir_3_1,
+    "gv_ps_2_1": gv_ps_2_1,
+    "gv_mir_4_1": gv_mir_4_1,
+    "gv_diag_m4_1": gv_diag_m4_1,
+    "gv_mir_3_2": gv_mir_3_2,
+    "gv_ps_1_2": gv_ps_1_2,
+    "gv_gc_1_2": gv_gc_1_2,
+    "gv_diag_abs_2": gv_diag_abs_2,
+    "gv_mir_4_2": gv_mir_4_2,
+    "gv_ps_2_2": gv_ps_2_2,
+}
+left_out = [name for name in baseline_devices if name not in connections.connected]
+if left_out:
+    print(f"Left out of the baseline (not connected): {', '.join(left_out)}")
 sd = bpp.SupplementalData(
     baseline=[
-        storage_ring,
-    ],
+        device
+        for name, device in baseline_devices.items()
+        if name in connections.connected
+    ]
 )
 RE.preprocessors.append(sd)

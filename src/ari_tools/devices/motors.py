@@ -20,26 +20,6 @@ class DiagnosticScreen(MotorizedStage):
     ml: Motor
 
 
-class M3Diagnostic(DiagnosticScreen):
-    """M3 diagnostic screens plus the branch's absorber diagnostic element.
-
-    The absorber axis lives under ``{Diag:Abs`` rather than ``{Diag:M3``, so axis
-    suffixes include the component, e.g. ``XF:29ID1-OP:1{Diag:Abs-Ax:E}Mtr``.
-
-    Parameters
-    ----------
-    prefix
-        Branch system prefix, e.g. ``XF:29ID1-OP:1{Diag:``.
-    """
-
-    yag: Annotated[Motor, AxisSuffix("M3-Ax:YaG")]
-    ml: Annotated[Motor, AxisSuffix("M3-Ax:ML")]
-    absorber: Annotated[Motor, AxisSuffix("Abs-Ax:E")]
-
-    def __init__(self, prefix: str, name: str = ""):
-        super().__init__(prefix, name=name, append_ax=False)
-
-
 class FivePointMirror(MotorizedStage):
     """Mirror on five steppers (``x1``, ``x2``, ``y1``, ``y2``, ``y3``).
 

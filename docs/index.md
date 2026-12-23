@@ -1,12 +1,13 @@
 # ari-tools
 
-Tools for the NSLS-II ARI (29-ID-2) beamline: ophyd-async devices, Bluesky plans
-and the beamline collection profile.
+Bluesky at the NSLS-II ARI beamline (29-ID-2).
 
 ```{toctree}
 :maxdepth: 2
+:titlesonly:
 
-devices
-profile
-api
+tutorial
+guides
+reference
+explanation
 ```

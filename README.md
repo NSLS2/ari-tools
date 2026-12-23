@@ -1,7 +1,6 @@
 # ari-tools
 
-Tools for the NSLS-II ARI (29-ID-2) beamline: ophyd-async devices, Bluesky plans and
-the beamline collection profile.
+Tools for the NSLS-II ARI (29-ID-2) beamline: ophyd-async devices, Bluesky plans and the beamline collection profile.
 
 [![CI](https://github.com/NSLS2/ari-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/NSLS2/ari-tools/actions/workflows/ci.yml)
 [![Docs](https://github.com/NSLS2/ari-tools/actions/workflows/docs.yml/badge.svg)](https://nsls2.github.io/ari-tools/)
@@ -11,17 +10,17 @@ the beamline collection profile.
 ## Repository layout
 
 | Path | Contents |
-| --------------------------------- | ---------------------------------------------- |
-| `src/ari_tools/devices/` | ophyd-async devices |
-| `src/ari_tools/plans/` | Bluesky plans |
-| `src/ari_tools/profiles/` | Bluesky profiles (e.g. `collection.py`) |
-| `tests/` | Unit tests |
-| `docs/` | Sphinx documentation sources |
+| --- | --- |
+| `src/ari_tools/devices/` | ARI device classes |
+| `src/ari_tools/plans/` | Bluesky plans for commissioning and scanning |
+| `src/ari_tools/utils.py` | Shared helpers |
+| `src/ari_tools/profiles/` | Collection profile and Queue Server permissions |
+| `tests/` | Unit, integration and opt-in workstation acceptance tests |
+| `docs/` | Sphinx documentation sources (Markdown) |
 
 ## Getting started
 
-The environment is managed with [pixi](https://pixi.sh). Install it, clone the
-repository and list the available tasks:
+Install [Pixi](https://pixi.sh), then:
 
 ```bash
 git clone https://github.com/NSLS2/ari-tools.git
@@ -29,44 +28,55 @@ cd ari-tools
 pixi task list
 ```
 
-### Start the collection profile
-
-```bash
-BS_PROFILE=collection pixi run start
-```
-
-Add `--mock` to run with simulated devices and metadata (no beamline access needed):
+For simulated devices and proposal metadata, with a temporary local catalog:
 
 ```bash
 BS_PROFILE=collection pixi run start --mock
 ```
 
-The profile needs `BEAMLINE_ACRONYM` (`ARI`), and outside mock mode `REDIS_HOST` and
-`REDIS_PORT`; see the [profile documentation](https://nsls2.github.io/ari-tools/profile.html)
-for details.
-
-### Queueserver
+For **live hardware**, from a configured ARI workstation:
 
 ```bash
-pixi run -e qs qs-backend   # RE Manager
-pixi run -e qs qs-server    # HTTP server on localhost:60610
+BS_PROFILE=collection BS_MOCK=0 pixi run start
 ```
+
+The terminal task supplies `BEAMLINE_ACRONYM=ARI` and `REDIS_PORT=6380`. For live use, set `REDIS_HOST` to the approved ARI metadata Redis host; `nslsii` cannot infer it on ARI. See the [collection profile](docs/profile.md) for live credentials, the `--local-tiled` mode (live hardware, local catalog) and acceptance checks.
+
+### Queue Server
+
+With a local Redis available for queue state, start the RE Manager and HTTP server in separate terminals. Use `BS_MOCK=1` for a simulated worker; omitting it defaults to live hardware.
+
+```bash
+BS_MOCK=1 pixi run -e qs qs-backend
+pixi run -e qs qs-server
+```
+
+The backend uses the collection profile; the HTTP frontend listens on `localhost:60610`.
 
 ## Development
 
 | Task | Description |
-| -------------------------- | -------------------------------------------- |
-| `pixi run tests` | Run the unit tests with coverage |
-| `pixi run lint` | Run all pre-commit checks |
-| `pixi run docs` | Build the HTML docs into `docs/_build/html` |
-| `pixi run docs-live` | Serve the docs with live reload |
-| `pixi run update-template` | Update from the copier template |
+| --- | --- |
+| `pixi run tests` | Run unit and integration tests with coverage, without beamline access |
+| `pixi run lint` | Run pre-commit checks |
+| `pixi run docs` | Build HTML into `docs/_build/html`; warnings are errors |
+| `pixi run docs-live` | Serve documentation with live reload |
+| `pixi run update-template` | Update from the Copier template |
 
-### Documentation
+Add Markdown pages under `docs/` and link them in the relevant toctree. Edit source docstrings, not the files generated under `docs/api/`, to change the API reference. The `Docs` workflow uploads a `github-pages` artifact for pull requests and deploys to GitHub Pages on pushes to `main` (Pages source: GitHub Actions).
 
-The docs are built with Sphinx and published to GitHub Pages by the `Docs` workflow
-on every push to `main`. Pull requests build the docs (warnings are errors) and
-upload the result as a `docs-html` artifact for inspection.
+### Running CI locally
+
+The following tasks run the GitHub Actions jobs directly on the host. Put Node.js 24 and either [`act`](https://github.com/nektos/act) with `node24` support (e.g. v0.2.99) or the [`gh act` extension](https://github.com/nektos/gh-act) on `PATH`. On macOS, `brew install act` installs the standalone tool. On Linux, verify the tagged release archive against its `checksums.txt` before installing. Pixi does not supply `act`; `scripts/act.sh` uses it if available and falls back to `gh act`.
+
+| Task | CI jobs |
+| --- | --- |
+| `pixi run act-lint` | Lint |
+| `pixi run act-tests` | Unit tests on Python 3.11, 3.12 and 3.13 |
+| `pixi run act-docs` | Documentation build |
+| `pixi run act-all` | All three |
+
+Local jobs use a temporary Pixi installation for `setup-pixi`. Artifact uploads, Pages deployment and publishing are skipped under `act`.
 
 ## License
 

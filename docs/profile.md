@@ -1,31 +1,25 @@
 # Collection profile
 
-`ari_tools.profiles.collection` is the Bluesky profile that starts the RunEngine,
-connects the beamline devices (see [](devices.md) for the motorized ones) and sets up
-callbacks.
+Start a session with `BS_PROFILE=collection pixi run start`. Use `RE` to run
+plans, `connections.connected` to see which devices connected, and `c[uid]` to
+read a run.
 
-Start it with pixi:
+## Startup modes
 
-```bash
-BS_PROFILE=collection pixi run -e terminal start
-```
+The default uses live hardware and writes to `ari/raw`. `--mock`
+simulates hardware; `--local-tiled` changes only the catalog and **keeps hardware live**.
+Both live modes require the approved ARI `REDIS_HOST`. See [Start a session](how-to.md).
+If `storage_ring` does not connect, the 100 mA beam-current suspender is not installed.
 
-Add `--mock` to run with simulated devices and metadata, for example on a
-development machine or in CI.
+## Acceptance checks
 
-The profile reads these environment variables. Set them in the shell or in the
-`start` task's `env` table in `pixi.toml`.
+On the ARI workstation, set `BEAMLINE_ACRONYM=ARI` (or `ENDSTATION_ACRONYM=ARI`)
+and use your normal Tiled reader credentials.
 
-| Variable | Purpose |
-|---|---|
-| `BEAMLINE_ACRONYM` / `ENDSTATION_ACRONYM` | Beamline TLA (required) |
-| `REDIS_HOST`, `REDIS_PORT` | Redis server for the RunEngine metadata |
-| `BLUESKY_JSON_LOG_DIR` | Directory for JSON logs (defaults to `/var/log/bluesky`) |
-| `TILED_BLUESKY_WRITING_API_KEY_<TLA>` | API key for writing runs to Tiled |
+- `pixi run acceptance`: read one scalar sample from the newest eligible successful
+  run in `ari/raw`. No IOC access. Add `-s` to print the UID and field.
+- `pixi run acceptance --hardware`: also acquire one dark frame from `cam_a_4`
+  and read it back. Use only with the commissioning proposal active, the front-end
+  shutter already closed, and exclusive use of the camera. This writes a run and a file.
 
-Runs are written to the `<tla>/raw` catalog (`ari/raw`) on
-`https://tiled.nsls2.bnl.gov`, so starting the profile outside mock mode requires
-that catalog and its writing API key. Runs that fail to write are backed up as JSON
-Lines under `/nsls2/data/<tla>/shared/config/bluesky/tiled_backup`. In interactive
-sessions `c` reads the same catalog. With `--mock`, runs go to a temporary local
-Tiled server instead, which `c` reads.
+Add `--collect-only` to preview either command without contacting the beamline.

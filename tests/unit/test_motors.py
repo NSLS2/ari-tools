@@ -1,4 +1,5 @@
 import pytest
+from nslsii.ophyd_async.devices import Encoder
 from ophyd_async.core import init_devices
 
 from ari_tools.devices.motors import (
@@ -47,6 +48,10 @@ async def test_motor_and_encoder_records(device_cls, prefix, motor_axes, encoder
         device = device_cls(prefix)
 
     motors = {_record(m.user_readback.source) for m in device.axes.values()}
-    encoders = {_record(e.user_readback.source) for e in device.encoders.values()}
+    encoders = {
+        _record(child.user_readback.source)
+        for _, child in device.children()
+        if isinstance(child, Encoder)
+    }
     assert motors == {f"{prefix}-Ax:{axis}}}Mtr" for axis in motor_axes}
     assert encoders == {f"{prefix}-Ax:{axis}}}Mtr" for axis in encoder_axes}
